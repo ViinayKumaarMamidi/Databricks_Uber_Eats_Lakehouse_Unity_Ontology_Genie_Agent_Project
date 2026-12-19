@@ -6,6 +6,21 @@ This guide provides the instruction text, trusted datasets, business vocabulary,
 
 The Genie experience should help users answer operational marketplace questions using curated gold views and data quality views, without exposing raw bronze tables or implementation details.
 
+## Current Unity Ontology and DBX Agent
+
+Databricks' current name for the shared context layer is Unity Ontology. The
+published Domains are Marketplace, Delivery Operations, Finance, Customer
+Experience, and Data Quality. The existing DBX Genie Agent has all seven
+certified metric views attached and its instructions map those views to the
+five Domains. `gold.genie_mv_delivery_performance` is intentionally shared
+between Delivery Operations and Customer Experience.
+
+The five `vw_*` views listed below are separate from the seven certified metric
+views used by the current DBX Agent. For the authoritative Domain-to-view map,
+Page counts and definitions, certification details, and Finance-scope caveat,
+see [`../genie_ontology/Databricks_Unity_Ontology_README.md`](../genie_ontology/Databricks_Unity_Ontology_README.md)
+and [`../genie_ontology/pages_and_genie.md`](../genie_ontology/pages_and_genie.md).
+
 ## 2. Recommended Tables And Views
 
 Add these objects to the Genie space after the pipeline has published gold and DQ views.

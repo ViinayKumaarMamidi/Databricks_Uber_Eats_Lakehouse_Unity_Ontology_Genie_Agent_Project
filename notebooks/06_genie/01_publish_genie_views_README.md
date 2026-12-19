@@ -25,6 +25,16 @@ The notebook creates or replaces these views:
 
 This notebook creates **views**, not copies of the underlying data. It does not create a Genie space, assign views to a space, configure natural-language instructions or synonyms, set permissions, or run the example questions. Those are separate Genie and Unity Catalog setup tasks.
 
+### How this relates to Unity Ontology
+
+Databricks' current name for the shared business-context layer is Unity
+Ontology. The five `vw_*` objects created by this notebook are separate from
+the seven certified metric views used by the project's five Ontology Domains
+and DBX Genie Agent. This notebook does not create Domains or Pages and does
+not certify metric views. For the current asset map, Page counts, certification
+details, and Ontology architecture diagram, see the
+[Unity Ontology guide](../../genie_ontology/Databricks_Unity_Ontology_README.md).
+
 ## Where this fits in the pipeline
 
 The main job in [`resources/jobs.yml`](../../resources/jobs.yml) runs `publish_genie_assets` after `build_gold_facts` succeeds and passes the target catalog as the `catalog` notebook parameter. Earlier tasks build silver and gold data and run silver data-quality checks.

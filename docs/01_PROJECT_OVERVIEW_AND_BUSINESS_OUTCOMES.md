@@ -76,27 +76,38 @@ The default source volume is 45 daily batches with 1,200 orders per day, produci
 
 ## 6. High-Level Architecture
 
-![Uber Eats Marketplace Lakehouse Architecture](images/uber-eats-marketplace-lakehouse-architecture.png)
+![Uber Eats Marketplace Lakehouse and Ontology Architecture](images/uber-eats-marketplace-lakehouse-architecture-with-ontology.png)
 
 ```mermaid
 flowchart LR
     A["Synthetic Marketplace Source Files"] --> B["Unity Catalog Landing Volume"]
     B --> C["Bronze Auto Loader Tables"]
     C --> D["Silver Conformed Tables"]
-    D --> E["DQ Rules And Quarantine"]
+    D --> E["Native DQ Rules And Quarantine"]
     D --> F["SCD2 Dimensions"]
     F --> G["Gold Facts And Aggregates"]
-    E --> H["DQ Analytics Views"]
-    G --> I["Genie And SQL Analytics"]
-    G --> J["Delta Optimization"]
-    K["Bootstrap Job"] --> B
-    L["Recurring Pipeline Job"] --> C
-    L --> D
-    L --> E
-    L --> F
-    L --> G
-    M["Gold Maintenance Job"] --> J
+    G --> H["Six Certified Gold Genie Metric Views"]
+    E --> I["Certified DQ Metric View"]
+    H --> J["Unity Ontology: Five Domains And 18 Pages"]
+    I --> J
+    J --> K["DBX Genie Agent: Seven Metric Views"]
+    M["GitHub Actions And Databricks Asset Bundles"] --> B
+    N["Recurring Pipeline Job"] --> C
+    N --> D
+    N --> E
+    N --> F
+    N --> G
+    O["Gold Maintenance Job"] --> P["Liquid Clustering, UniForm, Predictive Optimization"]
 ```
+
+Unity Ontology organizes the seven certified metric views into five published
+business Domains—Marketplace, Delivery Operations, Finance, Customer
+Experience, and Data Quality. Discover listed 18 Pages across those Domains during the
+2026-12-19 verification; individual Page titles and Draft/Published states
+were not checked. The existing DBX Genie Agent has all seven views attached and
+uses Domain-routing instructions. The source-controlled Page definitions are
+business-definition blueprints, not a complete inventory of live Pages. This
+governed semantic layer does not replace the underlying Gold and DQ tables.
 
 ## 7. Unity Catalog Design
 
@@ -267,7 +278,7 @@ Selected clustering keys:
 
 The design avoids excessive partitioning. Liquid clustering is better aligned to evolving query patterns and reduces the need for rigid partition decisions.
 
-## 14. Genie Outcome
+## 14. Genie And Unity Ontology Outcome
 
 The project publishes curated views for Genie:
 
@@ -284,6 +295,11 @@ Suggested Genie questions:
 - Which DQ rule produced the most failed records?
 - Show failed records from the latest DQ run.
 - Which city-hour combinations show high demand and weak delivery performance?
+
+Unity Ontology adds a shared business-context layer over certified metric
+views. The five Domains, live Page counts, asset mappings, certification
+details, and the DBX Genie Agent configuration are documented in
+[`../genie_ontology/Databricks_Unity_Ontology_README.md`](../genie_ontology/Databricks_Unity_Ontology_README.md).
 
 ## 15. Evaluation Criteria
 

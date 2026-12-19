@@ -1,0 +1,89 @@
+version: 1
+catalogs:
+  dev: ue_marketplace_lakehouse_dev
+  prod: ue_marketplace_lakehouse_prod
+
+# These account-level domains and their metric-view assignments are published
+# in Databricks Discover for the development catalog.
+domains:
+  - tag: marketplace
+    display_name: Marketplace
+    description: "Order demand, merchant outcomes, and menu-item sales."
+    assets:
+      - gold.genie_mv_marketplace_order_performance
+      - gold.genie_mv_menu_item_sales
+  - tag: delivery_operations
+    display_name: Delivery Operations
+    description: "Completed delivery volume, delivery stages, and SLA performance."
+    assets:
+      - gold.genie_mv_delivery_performance
+  - tag: finance
+    display_name: Finance
+    description: "Organize revenue and expense reporting, budgets, forecasts, ledgers, invoices, payments, tax, and audit data."
+    assets:
+      - gold.genie_mv_marketplace_order_performance
+      - gold.genie_mv_payment_performance
+      - gold.genie_mv_refund_performance
+  - tag: customer_experience
+    display_name: Customer Experience
+    description: "Customer support ticket volumes and resolution performance."
+    assets:
+      - gold.genie_mv_delivery_performance
+      - gold.genie_mv_support_operations
+  - tag: data_quality
+    display_name: Data Quality
+    description: "Historical rule outcomes, failures, and skipped checks."
+    assets:
+      - dq.genie_mv_data_quality
+
+metric_views:
+  - name: gold.genie_mv_marketplace_order_performance
+    source: gold.fact_order
+    grain: "One row per order"
+    certification: certified
+    page: "Order and Delivery Metrics"
+  - name: gold.genie_mv_delivery_performance
+    source: gold.fact_delivery
+    grain: "One row per order, including orders not delivered"
+    certification: certified
+    page: "Order and Delivery Metrics"
+  - name: gold.genie_mv_menu_item_sales
+    source: gold.fact_order_item
+    grain: "One row per order line"
+    certification: certified
+    page: "Menu Item Sales"
+  - name: gold.genie_mv_payment_performance
+    source: gold.fact_payment
+    grain: "One row per payment"
+    certification: certified
+    page: "Payment and Refund Definitions"
+  - name: gold.genie_mv_refund_performance
+    source: gold.fact_refund
+    grain: "One row per refund request"
+    certification: certified
+    page: "Payment and Refund Definitions"
+  - name: gold.genie_mv_support_operations
+    source: gold.fact_customer_support
+    grain: "One row per support ticket"
+    certification: certified
+    page: "Customer Support Metrics"
+  - name: dq.genie_mv_data_quality
+    source: dq.dq_rule_results
+    grain: "One row per rule execution"
+    certification: certified
+    page: "Data Quality Metrics"
+
+genie_spaces:
+  - name: Uber Eats Marketplace Genie
+    purpose: "Marketplace orders, delivery, menu items, payments, refunds, and support."
+    sources:
+      - gold.genie_mv_marketplace_order_performance
+      - gold.genie_mv_delivery_performance
+      - gold.genie_mv_menu_item_sales
+      - gold.genie_mv_payment_performance
+      - gold.genie_mv_refund_performance
+      - gold.genie_mv_support_operations
+  - name: Uber Eats Data Quality Genie
+    purpose: "Data-quality rule outcomes and failed-record counts without row payloads."
+    sources:
+      - dq.genie_mv_data_quality
