@@ -1,0 +1,99 @@
+# Databricks Asset Bundle job definitions. Each key under `jobs` is this bundle's
+# internal name for a job; the `name` below is the name shown in the Databricks UI.
+resources:
+  jobs:
+    # Run this setup job once for each target (for example, dev or prod) to create
+    # the Unity Catalog objects required by the lakehouse.
+    uber_eats_marketplace_bootstrap:
+      # `${bundle.target}` is replaced by the selected bundle target at deployment.
+      name: uber-eats-marketplace-bootstrap-${bundle.target}
+      description: One-time Unity Catalog setup for the Uber Eats marketplace lakehouse target.
+      # Prevent two setup runs from changing the same objects at the same time.
+      max_concurrent_runs: 1
+      tasks:
+        # A task is one unit of work in a job. Its key is used to refer to it elsewhere.
+        - task_key: setup_uc_objects
+          notebook_task:
+            # Notebook paths point to the source notebooks included in this bundle.
+            notebook_path: ../notebooks/00_setup/00_create_uc_objects.py
+            # These values are passed to the notebook as input parameters.
+            base_parameters:
+              # The catalog value comes from the bundle's variables / selected target.
+              catalog: ${var.catalog}
+
+    # Main incremental workflow: runs the data through bronze, silver, quality
+    # checks, gold, and finally publishes the views used by Genie.
+    uber_eats_marketplace_lakehouse:
+      name: uber-eats-marketplace-lakehouse-${bundle.target}
+      description: Incremental Uber Eats marketplace lakehouse processing pipeline.
+      # Allow only one active run, and queue additional requested runs instead of
+      # starting them concurrently.
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      tasks:
+        # First ingest new source files into the bronze layer.
+        - task_key: ingest_bronze_autoloader
+          notebook_task:
+            notebook_path: ../notebooks/01_bronze/01_autoloader_ingest.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        # `depends_on` makes this task wait for the named task to finish successfully.
+        - task_key: build_silver
+          depends_on:
+            - task_key: ingest_bronze_autoloader
+          notebook_task:
+            notebook_path: ../notebooks/02_silver/01_build_silver.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        # Run data-quality checks on the silver layer before building downstream tables.
+        - task_key: enforce_silver_dq
+          depends_on:
+            - task_key: build_silver
+          notebook_task:
+            notebook_path: ../notebooks/03_dq/01_run_data_quality.py
+            base_parameters:
+              catalog: ${var.catalog}
+              dq_scope: silver
+
+        # Build slowly changing dimension (SCD Type 2) tables after quality checks pass.
+        - task_key: build_dimensions_scd2
+          depends_on:
+            - task_key: enforce_silver_dq
+          notebook_task:
+            notebook_path: ../notebooks/04_gold/01_build_dimensions_scd2.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        # Build the gold fact tables after the dimensions are ready.
+        - task_key: build_gold_facts
+          depends_on:
+            - task_key: build_dimensions_scd2
+          notebook_task:
+            notebook_path: ../notebooks/04_gold/02_build_gold_facts.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        # Publish analytical views only after the gold facts have been built.
+        - task_key: publish_genie_assets
+          depends_on:
+            - task_key: build_gold_facts
+          notebook_task:
+            notebook_path: ../notebooks/06_genie/01_publish_genie_views.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+    # Separate, on-demand maintenance job. No schedule or trigger is defined here.
+    uber_eats_marketplace_gold_maintenance:
+      name: uber-eats-marketplace-gold-maintenance-${bundle.target}
+      description: On-demand Delta optimization and table-property maintenance for gold tables.
+      # Avoid overlapping maintenance runs on the same gold tables.
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: optimize_gold_tables
+          notebook_task:
+            notebook_path: ../notebooks/05_optimization/01_optimize_gold_tables.py
+            base_parameters:
+              catalog: ${var.catalog}
