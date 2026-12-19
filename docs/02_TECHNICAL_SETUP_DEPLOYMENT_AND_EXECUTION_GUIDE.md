@@ -805,6 +805,49 @@ Use `docs/03_GENIE_AGENT_INSTRUCTIONS.md` as the dedicated guide for:
 - DQ failure analysis questions
 - incident-style investigation questions
 
+### 23.1 Unity Ontology: Domains, Pages, and certification
+
+Unity Ontology is the current Databricks name for the shared business-context
+layer. It complements Genie by organizing certified semantic assets and
+business definitions for reuse across supported AI experiences.
+
+The project's Discover UI was verified on 2026-12-19:
+
+| Domain | Pages | Metric views | Certified assets |
+|---|---:|---:|---:|
+| Marketplace | 5 | 2 | 2 |
+| Delivery Operations | 5 | 1 | 1 |
+| Finance | 3 | 3 | 3 |
+| Customer Experience | 2 | 2 | 2 |
+| Data Quality | 3 | 1 | 1 |
+
+All seven metric views are certified with the Unity Catalog tag
+`system.certification_status = certified`. The DBX Genie Agent has all seven
+metric-view sources and routing instructions for the five Domains. The
+Domain-to-view mapping is maintained in
+[`../genie_ontology/ontology_map.yml`](../genie_ontology/ontology_map.yml);
+the detailed inventory, Page definitions, and certification SQL are in
+[`../genie_ontology/Databricks_Unity_Ontology_README.md`](../genie_ontology/Databricks_Unity_Ontology_README.md)
+and [`../genie_ontology/pages_and_genie.md`](../genie_ontology/pages_and_genie.md).
+
+To inspect or maintain the assets:
+
+1. Open **Discover → Ontology** and select each Domain. Domain objects are
+   managed through Discover using governed tags; the project has no
+   Domain-creation SQL DDL.
+2. Inspect Pages individually to review their titles, linked assets, and
+   Draft/Published status. The counts above do not establish each Page's
+   publication state.
+3. Open **Catalog Explorer** and verify the certification tag on each metric
+   view. Use
+   [`03_certify_metric_views.sql`](../genie_ontology/03_certify_metric_views.sql)
+   to apply or query the certification status.
+4. Open the DBX Genie Agent to review its attached metric views and routing
+   instructions. Ontology Domain objects are represented through that
+   Domain-to-view guidance, not attached as direct data sources.
+
+![Unity Ontology architecture](images/uber-eats-marketplace-lakehouse-architecture-with-ontology.png)
+
 ## 24. GitHub Repository Setup And Environment Promotion
 
 ### 24.1 Create Repository
