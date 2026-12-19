@@ -2,6 +2,8 @@
 
 This repository implements an end-to-end Databricks lakehouse for an Uber Eats-style food delivery marketplace. It is designed for Databricks Free Edition while keeping the architecture close to patterns used in production data platforms.
 
+Please note this project includes test datasets not real datasets, Thanks
+
 The solution includes Unity Catalog setup, Auto Loader ingestion, a medallion architecture, incremental batch processing, SCD Type 2 dimensions, optimized facts and aggregates, native Spark SQL data quality checks, quarantine tables, Databricks Jobs, Databricks Asset Bundles, GitHub CI/CD templates, unit tests, Genie-ready analytical views, and a governed Unity Ontology context layer.
 
 ![Uber Eats Marketplace Lakehouse and Unity Ontology Architecture](docs/images/uber-eats-marketplace-lakehouse-architecture-with-ontology.png)
