@@ -1,0 +1,118 @@
+# GitHub Actions pipeline for local code checks, Databricks bundle validation, and deployment.
+name: cicd
+
+# Run automatically for commits pushed to these branches. Pull requests are not a trigger.
+on:
+  push:
+    branches:
+      - dev
+      - main
+      - prod
+  # Also allow an operator to start a run and explicitly choose the bundle target.
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Databricks bundle target for manual validation/deployment.
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+
+jobs:
+  # First check out the project, run local quality gates, and determine the target.
+  validate:
+    runs-on: ubuntu-latest
+    # These are read from GitHub Actions secrets; never put credential values in this file.
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }} # The Databricks workspace URL, e.g. https://<databricks-instance>.cloud.databricks.com
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }} # The Databricks personal access token for the workspace above. Create one in User Settings > Access Tokens.
+    # Pass the resolved dev/prod target to the deploy job without resolving it twice.
+    outputs:
+      target: ${{ steps.target.outputs.target }}
+    steps:
+      # Each job gets a clean runner, so source must be checked out in this job.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Match the Python version used for CI checks. The project supports Python 3.10+.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # PySpark's local tests need a JVM even though they run outside Databricks.
+      - name: Set up Java for PySpark tests
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Install the project and its development-only tools in editable mode.
+      - name: Install local package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      # Check reusable Python source and tests against the repository's Ruff rules.
+      - name: Lint reusable Python code
+        run: ruff check src data_generator tests
+
+      # Parse/compile Python files in these folders; this does not execute them.
+      - name: Compile notebooks and scripts
+        run: python -m compileall -q src data_generator tests notebooks
+
+      # Run local unit tests with PySpark configured to use this runner's Python and
+      # with third-party pytest plugin autoload disabled for a predictable test setup.
+      - name: Unit tests
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+          PYTHONPATH: "src:."
+          PYSPARK_PYTHON: "python"
+          PYSPARK_DRIVER_PYTHON: "python"
+        run: pytest -q
+
+      # Install the Databricks CLI so the bundle can be validated against a target.
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      # Manual runs use the selected input; pushes to main/prod use prod; dev pushes use dev.
+      - name: Resolve bundle target
+        id: target
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "target=${{ inputs.target }}" >> "${GITHUB_OUTPUT}"
+          elif [ "${GITHUB_REF_NAME}" = "main" ] || [ "${GITHUB_REF_NAME}" = "prod" ]; then
+            echo "target=prod" >> "${GITHUB_OUTPUT}"
+          else
+            echo "target=dev" >> "${GITHUB_OUTPUT}"
+          fi
+
+      # Skip only this validation step when either secret is absent. The deploy job below
+      # is not guarded by this condition, so it will still attempt deployment afterward.
+      - name: Validate Databricks bundle
+        if: ${{ env.DATABRICKS_HOST != '' && env.DATABRICKS_TOKEN != '' }}
+        run: databricks bundle validate --target "${{ steps.target.outputs.target }}"
+
+  # Deployment starts only after the validate job succeeds. It uses a fresh runner,
+  # so it must check out the repository and install the CLI again.
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    # The bundle CLI reads these workspace credentials from the environment.
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      # Deploy bundle resources and synchronized project files to the resolved target.
+      # This updates the Databricks workspace but does not run any deployed job.
+      - name: Deploy Databricks bundle
+        run: databricks bundle deploy --target "${{ needs.validate.outputs.target }}"
